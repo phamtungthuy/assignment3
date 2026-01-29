@@ -70,7 +70,7 @@ class DeepCodec:
         
         # Sample from image using bilinear interpolation
         warped_img = F.grid_sample(img, sample_grid, mode='bilinear', 
-                                    padding_mode='border', align_corners=True)
+                                    padding_mode='zeros', align_corners=True)
         
         return warped_img
 

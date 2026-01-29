@@ -179,15 +179,62 @@ def main():
     print("Running Standard Motion Estimation (p=16)...")
     
     # TODO: Call your calc_residual method here
-    mvs, pred, res = calc_residual(curr_img, ref_img, search_range=16)
+    # mvs, pred, res = calc_residual(curr_img, ref_img, search_range=16)
     
-    if mvs is not None:
-        visualize_results(curr_img, pred, res, mvs, 16)
-    else:
-        print("Not implemented yet.")
+    # if mvs is not None:
+    #     visualize_results(curr_img, pred, res, mvs, 16)
+    # else:
+    #     print("Not implemented yet.")
 
     # You may need to add code to able answer the question 3 in the Report Questions subsection.
     
+    # Question 3: Parameter Sweep Experiment
+    search_ranges = [4, 8, 16, 32, 64]
+    exec_times = []
+    residual_entropies = []
+
+    print(f"{'p':<6} | {'Time (s)':<12} | {'Entropy (bpp)':<14}")
+    print("-" * 38)
+
+    for p in search_ranges:
+        t_start = time.time()
+        mvs, pred, res = calc_residual(curr_img, ref_img, search_range=p)
+        t_end = time.time()
+        
+        duration = t_end - t_start
+        entropy_bpp = shannon_entropy(res.flatten())
+
+        exec_times.append(duration)
+        residual_entropies.append(entropy_bpp)
+
+        print(f"{p:<6} | {duration:<12.3f} | {entropy_bpp:<14.4f}")
+
+
+    fig, ax1 = plt.subplots(figsize=(10, 6))
+
+    time_color = 'tab:red'
+    ax1.set_xlabel('Search Range (p)', fontsize=11)
+    ax1.set_ylabel('Execution Time (seconds)', color=time_color, fontsize=11)
+    ax1.plot(search_ranges, exec_times, color=time_color, marker='o', linewidth=2, label='Execution Time')
+    ax1.tick_params(axis='y', labelcolor=time_color)
+    ax1.set_xticks(search_ranges)
+    ax1.grid(True, alpha=0.3, linestyle='--')
+
+    ax2 = ax1.twinx()
+    entropy_color = 'tab:blue'
+    ax2.set_ylabel('Residual Entropy (bpp)', color=entropy_color, fontsize=11)
+    ax2.plot(search_ranges, residual_entropies, color=entropy_color, marker='s', linestyle='--', linewidth=2, label='Entropy')
+    ax2.tick_params(axis='y', labelcolor=entropy_color)
+
+    plt.title("The Cost of Searching: Search Range vs Time vs Compression Quality", fontsize=12, fontweight='bold')
+    fig.tight_layout()
+    
+    os.makedirs("figures", exist_ok=True)
+    plt.savefig("figures/parameter_sweep_plot.png", dpi=150, bbox_inches='tight')
+    print("\nPlot saved to: figures/parameter_sweep_plot.png")
+    
+    plt.show()
+
 
 if __name__ == "__main__":
     main()
