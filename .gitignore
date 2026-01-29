@@ -1,0 +1,6 @@
+*.pvc
+__pycache__
+frames
+frames_color
+*.pdf
+venv

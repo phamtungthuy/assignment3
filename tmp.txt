@@ -1,0 +1,22 @@
+    Q_values = [1, 5, 10, 20, 30, 50, 70, 100]
+    
+    print("=" * 70)
+    print(f"{'Q':^10} | {'PSNR (dB)':^12} | {'BPP':^10} | {'V (%)':^10} | {'H (%)':^10}")
+    print("=" * 70)
+    
+    for Q in Q_values:
+        rec, res, stat = codec.encode_image(img, Q=Q)
+        psnr, bpp = codec.calculate_metrics(img, rec, res)
+        
+        total_blocks = stat['v'] + stat['h']
+        v_percent = (stat['v'] / total_blocks) * 100
+        h_percent = (stat['h'] / total_blocks) * 100
+        
+        print(f"{Q:^10} | {psnr:^12.2f} | {bpp:^10.3f} | {v_percent:^10.1f} | {h_percent:^10.1f}")
+    
+    print("=" * 70)
+    
+    # Mode Statistics Summary (Q doesn't affect mode selection)
+    print(f"\nMode Statistics (same for all Q):")
+    print(f"  Vertical Mode:   {stat['v']} blocks ({v_percent:.1f}%)")
+    print(f"  Horizontal Mode: {stat['h']} blocks ({h_percent:.1f}%)")
