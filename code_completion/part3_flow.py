@@ -49,28 +49,21 @@ class DeepCodec:
         # TODO: Implement Differentiable Warping via Grid Sample. Hint: May use F.grid_sample() for samling
         # =================================================================
         
-        # Create base grid of normalized coordinates [-1, 1]
-        # meshgrid returns (x, y) coordinates
         y_coords = torch.linspace(-1, 1, H, device=img.device)
         x_coords = torch.linspace(-1, 1, W, device=img.device)
         grid_y, grid_x = torch.meshgrid(y_coords, x_coords, indexing='ij')
         
-        # Stack to create base grid: (H, W, 2) -> (1, H, W, 2)
         base_grid = torch.stack([grid_x, grid_y], dim=-1).unsqueeze(0)
         
-        # Normalize flow to [-1, 1] range
-        # flow is in pixel units, need to convert to normalized coordinates
         flow_normalized = flow.permute(0, 2, 3, 1)  # (B, H, W, 2)
         flow_normalized = flow_normalized.clone()
         flow_normalized[..., 0] = flow_normalized[..., 0] / (W / 2)  # dx normalized
         flow_normalized[..., 1] = flow_normalized[..., 1] / (H / 2)  # dy normalized
         
-        # Add flow to base grid to get sampling coordinates
         sample_grid = base_grid + flow_normalized
         
-        # Sample from image using bilinear interpolation
         warped_img = F.grid_sample(img, sample_grid, mode='bilinear', 
-                                    padding_mode='zeros', align_corners=True)
+                                    padding_mode="zeros", align_corners=False)
         
         return warped_img
 
@@ -114,22 +107,18 @@ class DeepCodec:
             flow_predictions = self.model(img1_in, img2_in)
             predicted_flow = flow_predictions[-1]  # Use final refined flow
             
-            # Resize flow to original image resolution if needed
             _, _, H_orig, W_orig = img1_t.shape
             _, _, H_flow, W_flow = predicted_flow.shape
             
             if (H_flow != H_orig) or (W_flow != W_orig):
                 predicted_flow = F.interpolate(predicted_flow, size=(H_orig, W_orig), 
-                                               mode='bilinear', align_corners=True)
-                # Scale flow values proportionally
+                                               mode='bilinear', align_corners=False)
                 predicted_flow[:, 0] *= (W_orig / W_flow)
                 predicted_flow[:, 1] *= (H_orig / H_flow)
             
-            # 3. Warp reference image using optical flow
             prediction = self.warp_flow(img1_t, predicted_flow)
             
             residual = img2_t - prediction
-            # Convert to 0-255 range for entropy calculation
             residual = residual * 255
         
         return prediction, residual, predicted_flow
